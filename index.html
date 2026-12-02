@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>
+:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0}
+[hidden]{display:none!important}
+</style>
+<title>Pausa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
+<style>
+/* Layout: una sola pantalla. Atrás, el fondo del celu; encima, un velo blanco esmerilado;
+   en el centro, una pregunta escrita a máquina y renglones negros para contestar. */
+:root{
+  --ink:#151515;
+  --ink-soft:rgba(21,21,21,.58);
+  --ink-faint:rgba(21,21,21,.30);
+  --on-ink:#ffffff;
+  --veil:rgba(255,255,255,.64);
+  --paper:#f3f2ee;
+  --wall-1:#f0a35e;
+  --wall-2:#5b8fd9;
+  --wall-3:#d86a8a;
+  --wall-4:#3f9c86;
+  --type:"Special Elite","American Typewriter","Courier New",monospace;
+  --line:2.6rem;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--type);overflow:hidden}
+
+/* El "celu de atrás": en la versión real es una captura de tu pantalla de inicio */
+.wall{position:fixed;inset:0;
+  background:
+    radial-gradient(60% 45% at 15% 12%,var(--wall-1),transparent 70%),
+    radial-gradient(55% 40% at 88% 30%,var(--wall-2),transparent 70%),
+    radial-gradient(60% 45% at 25% 78%,var(--wall-3),transparent 70%),
+    radial-gradient(55% 45% at 85% 88%,var(--wall-4),transparent 70%),
+    var(--paper)}
+.icons{position:absolute;inset:9% 8% 5%;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:5.5% 8%;align-content:start;justify-items:center}
+.icons span{width:100%;max-width:4.4rem;aspect-ratio:1;border-radius:24%}
+.veil{position:fixed;inset:0;background:var(--veil);
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25)}
+
+.stage{position:relative;height:100%;display:flex;flex-direction:column;
+  padding-block:1.1rem;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+.stamp{display:flex;justify-content:space-between;gap:1rem;font-size:.82rem;
+  color:var(--ink-soft);letter-spacing:.03em;padding-inline:.6rem}
+.sheet{flex:1;min-height:0;width:100%;max-width:30rem;margin-inline:auto;padding-inline:.6rem;
+  display:flex;flex-direction:column;justify-content:center;padding-bottom:14vh}
+.step{display:flex;flex-direction:column;gap:1.6rem}
+
+.q{margin:0;font-weight:400;font-size:clamp(1.7rem,7vw,2.3rem);line-height:1.25;
+  text-align:center;text-wrap:balance}
+.q .rest{visibility:hidden}
+.hint{margin:0;text-align:center;font-size:.9rem;color:var(--ink-soft)}
+
+.lines{display:block;width:100%;height:calc(var(--line)*3);border:0;border-radius:0;
+  resize:none;padding:0 .2rem;font:inherit;font-size:1.2rem;line-height:var(--line);
+  color:var(--ink);caret-color:var(--ink);background-color:transparent;
+  background-image:linear-gradient(to bottom,transparent calc(var(--line) - 1.5px),var(--ink) calc(var(--line) - 1.5px));
+  background-size:100% var(--line);background-attachment:local;outline:0}
+.lines::placeholder{color:var(--ink-faint)}
+.lines:focus-visible{outline:1.5px dashed var(--ink-faint);outline-offset:.6rem}
+
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.8rem}
+.btn{font:inherit;font-size:1rem;letter-spacing:.03em;padding:.85rem 1.5rem;
+  border:1.5px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);cursor:pointer}
+.btn.solid{background:var(--ink);color:var(--on-ink)}
+.btn:disabled{opacity:.28;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn.plain{border-color:transparent;text-decoration:underline;text-underline-offset:.3em}
+.foot{display:flex;justify-content:center}
+.btn.tiny{font-size:.8rem;padding:.4rem .6rem;color:var(--ink-soft)}
+
+.recap{margin:0;display:flex;flex-direction:column;gap:1.3rem}
+.recap dt{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.3rem}
+.recap dd{margin:0;font-size:1.25rem;line-height:1.5;border-bottom:1.5px solid var(--ink);
+  padding-bottom:.35rem;overflow-wrap:anywhere}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="wall" aria-hidden="true"><div class="icons" id="icons"></div></div>
+<div class="veil" aria-hidden="true"></div>
+
+<main class="stage">
+  <div class="stamp"><span id="stamp"></span><span id="count">1 de 2</span></div>
+
+  <form class="sheet" id="sheet" novalidate>
+    <section class="step" id="step-1">
+      <h1 class="q" id="q1" aria-label="¿Qué vas a hacer?"></h1>
+      <label class="sr" for="what">Escribí qué vas a hacer</label>
+      <textarea class="lines" id="what" rows="3" maxlength="160" autocomplete="off" placeholder="escribí acá"></textarea>
+      <div class="actions"><button type="button" class="btn solid" id="next-1" disabled>Seguir</button></div>
+    </section>
+
+    <section class="step" id="step-2" hidden>
+      <h1 class="q" id="q2" aria-label="¿Qué emoción te trae hasta acá?"></h1>
+      <label class="sr" for="feel">Escribí qué emoción te lleva a hacerlo</label>
+      <textarea class="lines" id="feel" rows="3" maxlength="160" autocomplete="off" placeholder="aburrimiento, ansiedad, ganas de…"></textarea>
+      <div class="actions">
+        <button type="button" class="btn plain" id="back-2">Volver</button>
+        <button type="button" class="btn solid" id="next-2" disabled>Seguir</button>
+      </div>
+    </section>
+
+    <section class="step" id="step-3" hidden>
+      <dl class="recap">
+        <div><dt>Voy a</dt><dd id="r-what"></dd></div>
+        <div><dt>Porque siento</dt><dd id="r-feel"></dd></div>
+      </dl>
+      <div class="actions">
+        <button type="button" class="btn solid" id="enter"></button>
+        <button type="button" class="btn" id="skip">Mejor no entro</button>
+      </div>
+    </section>
+
+    <section class="step" id="step-4" hidden>
+      <h1 class="q" id="end" tabindex="-1"></h1>
+      <p class="hint" id="end-hint"></p>
+      <div class="actions"><button type="button" class="btn" id="again">Probar de nuevo</button></div>
+    </section>
+  </form>
+  <div class="foot" id="foot">
+    <button type="button" class="btn plain tiny" id="bg-btn">Poner mi fondo</button>
+    <input type="file" id="bg-file" accept="image/*" hidden>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var real = params.has('app');                 // en el iPhone el atajo abre la página con ?app=Instagram
+  var app = params.get('app') || 'Instagram';
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Fondo de ejemplo: íconos de colores que el velo desenfoca
+  var tints = ['#ff5a5f','#ffb400','#34c759','#0a84ff','#bf5af2','#ff9f0a','#30b0c7','#ff375f',
+               '#5e5ce6','#a2845e','#32d74b','#64d2ff','#ffd60a','#ff453a','#8e8e93','#007aff',
+               '#ff2d55','#af52de','#00c7be','#ff9500'];
+  tints.forEach(function(c){
+    var s = document.createElement('span'); s.style.background = c; $('icons').appendChild(s);
+  });
+
+  var when = new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date());
+  $('stamp').textContent = when + ' · ' + app;
+  $('enter').textContent = 'Entrar a ' + app;
+
+  function typeOut(el){
+    var text = el.getAttribute('aria-label');
+    var done = document.createElement('span'), rest = document.createElement('span');
+    done.setAttribute('aria-hidden','true'); rest.setAttribute('aria-hidden','true');
+    rest.className = 'rest';
+    el.textContent = ''; el.appendChild(done); el.appendChild(rest);
+    if (reduce){ done.textContent = text; return; }
+    var i = 0; rest.textContent = text;
+    (function tick(){
+      i++; done.textContent = text.slice(0,i); rest.textContent = text.slice(i);
+      if (i < text.length) setTimeout(tick, 40 + Math.random()*55);
+    })();
+  }
+
+  var steps = [1,2,3,4].map(function(n){ return $('step-'+n); });
+  function show(n){
+    steps.forEach(function(s,i){ s.hidden = (i !== n-1); });
+    $('count').textContent = n <= 2 ? n + ' de 2' : '';
+    if (n === 1){ typeOut($('q1')); $('what').focus({preventScroll:true}); }
+    if (n === 2){ typeOut($('q2')); $('feel').focus({preventScroll:true}); }
+    if (n === 3){ $('r-what').textContent = $('what').value.trim(); $('r-feel').textContent = $('feel').value.trim(); $('enter').focus(); }
+    if (n === 4){ $('end').focus(); }
+  }
+
+  function wire(field, button, go){
+    var ok = function(){ return field.value.trim().length >= 2; };
+    var sync = function(){ button.disabled = !ok(); };
+    field.addEventListener('input', sync);
+    field.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); if (ok()) go(); }
+    });
+    button.addEventListener('click', function(){ if (ok()) go(); });
+    sync();
+  }
+  wire($('what'), $('next-1'), function(){ show(2); });
+  wire($('feel'), $('next-2'), function(){ show(3); });
+  $('back-2').addEventListener('click', function(){ show(1); });
+  $('sheet').addEventListener('submit', function(e){ e.preventDefault(); });
+
+  function finish(entered){
+    // Una línea por entrada: app | fecha hora | qué | emoción | entra / no entra
+    var d = new Date(), p = function(n){ return String(n).padStart(2,'0'); };
+    var iso = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    var clean = function(s){ return s.trim().replace(/\s*\|\s*/g,' / ').replace(/\s+/g,' '); };
+    var entry = [app, iso, clean($('what').value), clean($('feel').value), entered ? 'entra' : 'no entra'].join(' | ');
+    if (real){
+      // Le pasa el registro al atajo "Pausa registrar", que lo guarda y abre (o no) la app
+      location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('Pausa registrar') +
+                      '&input=text&text=' + encodeURIComponent(entry);
+      return;
+    }
+    $('end').textContent = entered ? 'Dale. Entrá sabiendo a qué vas.' : 'Bien ahí. Seguí con lo tuyo.';
+    $('end-hint').textContent = entered
+      ? 'En tu iPhone, acá se abre ' + app + ' y queda guardado lo que escribiste.'
+      : 'En tu iPhone, acá queda guardado lo que escribiste y no se abre nada.';
+    show(4);
+  }
+  // Fondo propio: una captura de tu pantalla de inicio. Se guarda solo en este celu, no se sube a ningún lado.
+  var BG = 'pausa-fondo', hasBg = false;
+  function applyBg(url){
+    var w = document.querySelector('.wall');
+    w.style.backgroundImage = 'url("' + url + '")';
+    w.style.backgroundSize = 'cover'; w.style.backgroundPosition = 'center';
+    $('icons').hidden = true; hasBg = true;
+    $('bg-btn').textContent = 'Cambiar fondo';
+  }
+  try { var saved = localStorage.getItem(BG); if (saved) applyBg(saved); } catch(e){}
+  $('foot').hidden = real && hasBg && !params.has('ajustes');
+  $('bg-btn').addEventListener('click', function(){ $('bg-file').click(); });
+  $('bg-file').addEventListener('change', function(){
+    var f = this.files && this.files[0]; if (!f) return;
+    var img = new Image(), src = URL.createObjectURL(f);
+    img.onload = function(){
+      var k = Math.min(1, 1100 / img.naturalHeight);
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var url = c.toDataURL('image/jpeg', 0.72);
+      URL.revokeObjectURL(src);
+      applyBg(url);
+      try { localStorage.setItem(BG, url); } catch(e){}
+    };
+    img.src = src;
+  });
+
+  $('enter').addEventListener('click', function(){ finish(true); });
+  $('skip').addEventListener('click', function(){ finish(false); });
+  $('again').addEventListener('click', function(){
+    $('what').value = ''; $('feel').value = '';
+    $('next-1').disabled = true; $('next-2').disabled = true;
+    show(1);
+  });
+
+  show(1);
+})();
+</script>
+</body>
+</html>
